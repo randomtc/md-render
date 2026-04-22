@@ -1,6 +1,6 @@
 import XMarkdown from '@ant-design/x-markdown'
 import { Button, theme } from 'antd'
-import React, { useState } from 'react'
+import React, { useCallback, useMemo, useState } from 'react'
 import '@ant-design/x-markdown/themes/light.css'
 import '@ant-design/x-markdown/themes/dark.css'
 
@@ -23,20 +23,20 @@ const MOCK_TEXT = `#
 
 
 
- \`\`\`customCard
- data:[{"title":"Welcome Card","description":"This is a simple custom card block."}, {"title": "Jane's Card", "description": "This is anotrd block."}]
+
+
+
+\`\`\`customForm
+data:[{"name": "John", "age": 16}, {"name": "Jane", "age": 25}]
 \`\`\`
-
-
 
 
 `
 
 /*
 
-
-\`\`\`customForm
-data:[{"name": "John", "age": 16}, {"name": "Jane", "age": 25}]
+ \`\`\`customCard
+ data:[{"title":"Welcome Card","description":"This is a simple custom card block."}, {"title": "Jane's Card", "description": "This is anotrd block."}]
 \`\`\`
 
 
@@ -51,18 +51,31 @@ export default function DemoPage() {
   const { theme: antdTheme } = theme.useToken()
   const themeClass = antdTheme.id === 0 ? 'x-markdown-light' : 'x-markdown-dark'
   const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
-  const currentContent = MOCK_TEXT.slice(0, charIndex)
 
+  const [currentContent, setCurrentContent] = useState('')
+  const markdownRef = React.useRef(currentContent)
+  markdownRef.current = currentContent
+
+  const renderCode = useCallback(
+    (codeProps: Parameters<typeof PluginCodeBlock>[0]) =>
+      PluginCodeBlock(codeProps, { markdown: markdownRef.current }),
+    [],
+  )
+  const markdownComponents = useMemo(() => ({ code: renderCode }), [renderCode])
 
   React.useEffect(() => {
     if (timerRef.current) clearTimeout(timerRef.current)
     if (charIndex >= MOCK_TEXT.length) {
+      setCurrentContent(MOCK_TEXT)
       setIsStreaming(false)
       return
     }
     setIsStreaming(true)
     timerRef.current = setTimeout(() => {
-      setCharIndex(prev => Math.min(prev + 2, MOCK_TEXT.length))
+      const nextIndex = Math.min(charIndex + 2, MOCK_TEXT.length)
+      setCharIndex(nextIndex)
+      const nextContent = MOCK_TEXT.slice(0, nextIndex)
+      setCurrentContent(nextContent)
     }, 20)
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current)
@@ -82,6 +95,7 @@ export default function DemoPage() {
         type="primary"
         size="small"
         onClick={() => {
+          setCurrentContent('')
           setCharIndex(0)
           setIsStreaming(true)
         }}
@@ -98,13 +112,8 @@ export default function DemoPage() {
         streaming={{
           hasNextChunk: isStreaming,
           enableAnimation: true,
-          tail: false,
-
         }}
-        components={{
-
-          code: PluginCodeBlock,
-        }}
+        components={markdownComponents}
       />
 
 

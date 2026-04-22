@@ -13,21 +13,44 @@ function normalizeCards(data: CustomCardPayload | null): CustomCardData[] {
   return Array.isArray(data) ? data : [data]
 }
 
-function CustomCardLoading() {
+interface CustomCardLoadingProps {
+  isBlockLoading: boolean
+  isDataLoading: boolean
+}
+
+function CustomCardLoading({ isBlockLoading, isDataLoading }: CustomCardLoadingProps) {
+  const loadingLabel = isBlockLoading
+    ? 'Streaming customCard block...'
+    : isDataLoading
+      ? 'Completing customCard data...'
+      : 'Loading customCard...'
+
   return (
     <Card size="small" style={{ marginTop: 12 }}>
+      <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
+        {loadingLabel}
+      </Typography.Text>
       <Skeleton active paragraph={{ rows: 2 }} title={{ width: '40%' }} />
     </Card>
   )
 }
 
 function CustomCardRender(props: CodePluginRenderProps<CustomCardPayload>) {
-  const { data, raw } = props
-  console.log("🚀 ~ CustomCardRender ~ props:", props)
-  const cards = normalizeCards(data)
-  const hasDataMarker = raw.includes('data:')
+  const {
+    data,
+    completedData,
+    rawDataText,
+    isClosed,
+    isDataComplete,
+  } = props
+  const cards = normalizeCards(completedData ?? data)
+  const hasRawData = rawDataText !== null
+  const isBlockLoading = !isClosed
+  const isDataLoading = !isDataComplete
 
-  if (cards.length === 0) return hasDataMarker ? <CustomCardLoading /> : null
+  if (cards.length === 0) {
+    return hasRawData ? <CustomCardLoading isBlockLoading={isBlockLoading} isDataLoading={isDataLoading} /> : null
+  }
 
   return (
     <>

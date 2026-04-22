@@ -1,11 +1,16 @@
 import type { ReactNode } from 'react'
+import { resolvePluginData, resolvePluginDataResult, resolvePluginRawData } from './pluginData'
 
 // ── 插件类型定义 ─────────────────────────────────
 
 export interface CodePluginRenderProps<TData> {
   data: TData | null
-  raw: string
+  raw: TData | null
+  rawDataText: string | null
+  completedData: TData | null
+  metaData: string
   isClosed: boolean
+  isDataComplete: boolean
 }
 
 /**
@@ -20,26 +25,6 @@ export interface CodePlugin<TData = unknown> {
   /** 插件名，需与 Markdown 代码块的语言名一致 */
   name: string
   render: CodePluginRenderer<TData>
-}
-
-/**
- * 统一解析插件代码块中的标准数据格式：`data:<JSON>`
- * - 未出现 `data:` 或 JSON 非法时返回 null
- * - 仅支持标准 JSON，不执行任意 JS 表达式
- */
-export function resolvePluginData<TData>(raw: string): TData | null {
-  const marker = 'data:'
-  const markerIndex = raw.indexOf(marker)
-  if (markerIndex < 0) return null
-
-  const jsonText = raw.slice(markerIndex + marker.length).trim()
-  if (!jsonText) return null
-
-  try {
-    return JSON.parse(jsonText) as TData
-  } catch {
-    return null
-  }
 }
 
 function escapeRegExp(input: string): string {
@@ -150,18 +135,24 @@ function PluginCodeBlock({ className, children }: CodeBlockProps, options?: Plug
     return <code className={className}>{rawCode}</code>
   }
 
-  const data = resolvePluginData(rawCode)
   const isClosed =
     options?.markdown && language
       ? isNamedCodeBlockClosed(options.markdown, language)
       : isCodeBlockClosed(rawCode)
+  const resolved = resolvePluginDataResult(rawCode)
+  const data = resolvePluginData(rawCode, { allowPartial: !isClosed })
+  const raw = resolvePluginRawData(rawCode)
   const PluginRenderer = plugin.render
 
   return (
     <PluginRenderer
       data={data}
-      raw={rawCode}
+      raw={raw}
+      rawDataText={resolved.rawDataText}
+      completedData={resolved.completedData}
+      metaData={rawCode}
       isClosed={isClosed}
+      isDataComplete={resolved.isDataComplete}
     />
   )
 }
