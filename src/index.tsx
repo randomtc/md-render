@@ -9,6 +9,9 @@ import {
   registerPlugins,
 } from './core/MarkdownPlugins'
 import { customCardPlugin, customFormPlugin } from './components/CustomPlugins'
+import type { ComponentProps } from '@ant-design/x-markdown'
+import { CodeHighlighter } from '@ant-design/x';
+import { TEST_TEXT_MAP, type TestCaseKey } from './mockStreamingText'
 
 
 
@@ -16,55 +19,9 @@ import { customCardPlugin, customFormPlugin } from './components/CustomPlugins'
 // ── 插件注册（新增插件只需在这里追加） ─────────────
 
 registerPlugins([customFormPlugin, customCardPlugin])
+const CUSTOM_PLUGIN_LANGS = new Set(['customForm', 'customCard'])
 
-// ── Mock 流式文本 ──────────────────────────────
 
-const TEST_TEXT_MAP = {
-  customForm: `# Custom Form Demo
-
-\`\`\`customForm
-data:[{"name":"John","age":16},{"name":"Jane","age":25},{"name":"Mike","age":31}]
-\`\`\`
-`,
-  customCard: `# Custom Card Demo
-
-\`\`\`customCard
-data:[{"title":"Welcome Card","description":"This is a simple custom card block."},{"title":"Product Card","description":"Use this to validate customCard rendering only."}]
-\`\`\`
-`,
-  mixedMarkdown: `# Mixed Markdown Demo
-
-This paragraph is plain markdown.
-
-## Custom Form Section
-\`\`\`customForm
-data:[{"name":"Alice","age":19},{"name":"Bob","age":24}]
-\`\`\`
-
-## Custom Card Section
-\`\`\`customCard
-data:[{"title":"Team Notice","description":"Please finish the report by Friday."},{"title":"Release Plan","description":"v1.2 will include plugin improvements."}]
-\`\`\`
-
-## Native Markdown
-- list item A
-- list item B
-
-Inline code: \`const done = true\`
-`,
-  imagePlaceholder: `# Image Placeholder Demo
-
-Below are markdown image placeholders:
-
-![Avatar Placeholder](https://placehold.co/240x120?text=Avatar)
-
-![Banner Placeholder](https://placehold.co/600x160?text=Banner)
-
-You can stream this case to verify image rendering while typing.
-`,
-} as const
-
-type TestCaseKey = keyof typeof TEST_TEXT_MAP
 
 const SPEED_PRESET_MAP = {
   slow: { charsPerTick: 1, delayMs: 80 },
@@ -99,9 +56,27 @@ export default function DemoPage() {
   const markdownRef = React.useRef(currentContent)
   markdownRef.current = currentContent
 
+  // const renderCode = useCallback(
+  //   (codeProps: Parameters<typeof PluginCodeBlock>[0]) =>
+  //     PluginCodeBlock(codeProps, { markdown: markdownRef.current }),
+  //   [],
+  // )
   const renderCode = useCallback(
-    (codeProps: Parameters<typeof PluginCodeBlock>[0]) =>
-      PluginCodeBlock(codeProps, { markdown: markdownRef.current }),
+    (codeProps: ComponentProps) => {
+      const { className, children } = codeProps
+      const lang = className?.match(/language-([\w-]+)/)?.[1] ?? ''
+      // 1) 自定义插件语言：走你现有插件体系
+      if (CUSTOM_PLUGIN_LANGS.has(lang)) {
+        return PluginCodeBlock(
+          codeProps as Parameters<typeof PluginCodeBlock>[0],
+          { markdown: markdownRef.current },
+        )
+      }
+      // 2) 普通代码块：走 CodeHighlighter
+      if (typeof children !== 'string') return null
+      return <CodeHighlighter lang={lang}>{children}</CodeHighlighter>
+
+    },
     [],
   )
   const markdownComponents = useMemo(() => ({ code: renderCode }), [renderCode])

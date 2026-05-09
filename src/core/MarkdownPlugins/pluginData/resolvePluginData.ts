@@ -1,7 +1,14 @@
 export interface ResolvedPluginDataResult<TData> {
+  // 原始提取到的数据文本；未提取到时为 null。
   rawDataText: string | null
+
+  // 对可能被截断的 JSON 做最小补全后的文本；无法补全时为 null。
   completedDataText: string | null
+
+  // 将补全文本解析后的结构化数据；解析失败时为 null。
   completedData: TData | null
+
+  // 当前数据是否已完整（可直接解析且不需要补全）。
   isDataComplete: boolean
 }
 

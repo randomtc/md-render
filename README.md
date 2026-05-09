@@ -1,6 +1,11 @@
-# Streaming Markdown Demo
+# Streaming Markdown Render Demo
 
-这个 demo 已补齐为可直接运行的 Vite + React + TypeScript 项目，并支持一键发布到 GitHub Pages（仓库：`randomtc/md-render`）。
+一个基于 `Vite + React + TypeScript` 的流式 Markdown 渲染示例，核心能力是：
+
+- 基于 `@ant-design/x-markdown` 做实时流式渲染
+- 通过代码块语言名分发自定义插件（如 `customForm`、`customCard`）
+- 支持不完整 JSON 的最小补全与渐进展示
+- 可直接部署到 GitHub Pages
 
 ## 快速开始
 
@@ -9,98 +14,101 @@ npm install
 npm run dev
 ```
 
-本地启动后默认地址：
+开发环境默认访问地址：
 
-- `http://localhost:5173/md-render/`
+- `http://localhost:5173/`
 
-## 一键部署到 GitHub Pages
+## 脚本命令
+
+- `npm run dev`：启动本地开发服务
+- `npm run build`：TypeScript 构建并打包
+- `npm run preview`：本地预览打包产物
+- `npm run test`：运行 `vitest`
+- `npm run deploy`：构建并发布 `dist` 到 `gh-pages`
+
+## 部署到 GitHub Pages
 
 ```bash
 npm run deploy
 ```
 
-该命令会：
+`vite.config.ts` 中已配置：仅在 build 时使用 `base: /md-render/`，本地开发仍为根路径。
 
-1. 先执行 `npm run build`
-2. 再将 `dist` 目录发布到仓库的 `gh-pages` 分支
-
-发布完成后，可在以下地址访问：
+部署完成后可访问：
 
 - `https://randomtc.github.io/md-render/`
 
-> 注意：首次部署前，请先确保本地仓库已关联远程：`https://github.com/randomtc/md-render`
+## 项目结构
 
-## 目录结构
-
-```
-demo/
-├── main.tsx                                # React 挂载入口
-├── index.html                              # Vite 页面模板
-├── vite.config.ts                          # Vite 配置（含 GitHub Pages base）
-├── package.json                            # 依赖与脚本（含 deploy）
-├── index.page.tsx                          # 页面入口：插件注册、流式渲染
-├── MarkdownPlugins/
-│   ├── index.tsx                           # re-export 类型 + 注册 API
-│   └── registry.tsx                        # 插件系统核心：类型、注册表、code 渲染适配器
-├── CustomPlugins/
-│   ├── index.tsx                           # re-export 所有自定义插件
-│   ├── customFormPlugins.tsx               # customForm 插件实现
-│   └── customCardPlugins.tsx               # customCard 插件实现
+```txt
+.
+├── src/
+│   ├── main.tsx                                      # React 挂载入口
+│   ├── index.tsx                                     # Demo 页面：流式控制 + XMarkdown 渲染
+│   ├── core/
+│   │   └── MarkdownPlugins/
+│   │       ├── index.tsx                             # 对外导出插件 API / 类型
+│   │       ├── registry.tsx                          # 插件注册表、代码块分发与闭合判断
+│   │       └── pluginData/
+│   │           ├── index.ts                          # pluginData 导出
+│   │           └── resolvePluginData.ts              # data:<JSON> 解析与最小补全
+│   └── components/
+│       └── CustomPlugins/
+│           ├── index.tsx                             # 自定义插件导出
+│           ├── customFormPlugins.tsx                 # customForm 插件
+│           └── customCardPlugins.tsx                 # customCard 插件
+├── package.json
+├── vite.config.ts
 └── README.md
 ```
 
 ## 渲染链路
 
-1. 注册插件并按需覆盖渐进开关 → `registerPlugins([customFormPlugin, customCardPlugin], { progressiveByPlugin: { customCard: false } })`
-2. 创建 components 配置 → `createMarkdownCustomPluginsComponents({ ... })`
-3. 流式文本持续传给 `XMarkdown`
-4. `XMarkdown` 渲染代码块时，根据语言名分发给已注册插件
+1. 在 `src/index.tsx` 中注册插件：`registerPlugins([customFormPlugin, customCardPlugin])`
+2. 将 `PluginCodeBlock` 作为 `XMarkdown` 的 `components.code`
+3. 流式文本逐步写入 `content`，并通过 `streaming.hasNextChunk` 告知是否仍在流式中
+4. 命中已注册语言名时，`registry` 调用对应插件的 `render`
+5. 插件按 `isClosed` 与 `isDataComplete` 决定 loading / partial / final UI
 
-## 代码块插件约定
+## 代码块插件协议
 
-- 代码块语言名 = 插件名
-- 代码块内容统一使用标准格式：`data:<JSON>`
-- 数据解析由 `MarkdownPlugins/registry.tsx` 统一处理
-- `render({ data, raw, isCodeBlockClosed, isDataComplete })` 由插件决定 loading 态和最终 UI
-- 默认所有插件开启渐进渲染：流式阶段先渲染已完整的数据片段
-- 可在注册阶段按插件覆盖：`progressiveByPlugin: { customCard: false }`
-- 当某插件设置为 `false` 时，保留原逻辑：代码块闭合后再渲染 UI
-- `isCodeBlockClosed` 始终表示真实闭合状态（与 progressive 开关无关）
-- 当 `data:` 后 JSON 尚未完整但已有可识别字段时，核心会返回 partial data，且 `isDataComplete=false`
+插件代码块约定为：
 
-示例 Markdown：
+- 语言名必须与插件 `name` 一致（如 ` ```customForm `）
+- 内容格式为 `data:<JSON>`
+- 统一由 `resolvePluginDataResult` 解析
 
-````md
-```customForm
-data:[{"name":"John","age":16}]
-```
-````
+`CodePluginRenderProps<TData>` 字段：
 
-## 编写一个新插件
+- `rawDataText`：从 `data:` 后提取的原始文本
+- `completedDataText`：最小补全后的 JSON 文本
+- `completedData`：解析后的对象（可能为 partial）
+- `isClosed`：代码块是否闭合
+- `isDataComplete`：JSON 是否已完整可严格解析
 
-一个插件只需 `name`、`render` 两个字段：
+## 自定义插件示例
 
 ```tsx
-import type { CodePlugin, CodePluginRenderProps } from "./MarkdownPlugins";
+import type { CodePlugin, CodePluginRenderProps } from "./core/MarkdownPlugins";
 
 interface HelloData {
-  text: string;
+  text?: string;
 }
 
-const helloPlugin: CodePlugin<HelloData> = {
+export const helloPlugin: CodePlugin<HelloData> = {
   name: "hello",
   render({
-    data,
+    completedData,
+    isClosed,
     isDataComplete,
-    isCodeBlockClosed,
   }: CodePluginRenderProps<HelloData>) {
-    if (!isDataComplete || !isCodeBlockClosed) return <div>Loading...</div>;
-    return <div>Hello: {data?.text}</div>;
+    if (!isClosed || !isDataComplete) return <div>Loading...</div>;
+    return <div>Hello: {completedData?.text ?? "-"}</div>;
   },
 };
 ```
 
-对应的 Markdown 输入：
+Markdown 输入示例：
 
 ````md
 ```hello
@@ -108,31 +116,21 @@ data:{"text":"Hello Plugin"}
 ```
 ````
 
-然后在 `index.page.tsx` 中注册：
+注册方式：
 
 ```tsx
-registerPlugins([helloPlugin], {
-  progressiveByPlugin: {
-    hello: false,
-  },
-});
+registerPlugins([helloPlugin]);
 ```
 
-## SSE 输出格式
+## 流式输入建议（SSE）
 
-Web 端 SSE 解析逻辑在 `apps/web/hooks/utils/sse-client.ts`，逐行读取 `data:` 开头的行，每行必须是完整 JSON。
+如果上游是 SSE，建议每条 `data:` 行都为完整 JSON（由你的业务协议解析后，持续拼接到 Markdown 文本即可）。
 
-推荐格式：
-
-```txt
-data: {"type":"message","content":"# 标题\n"}
-data: {"type":"message","content":"正文内容\n"}
-```
-
-代码块插件配合流式输出：
+示例：
 
 ````txt
-data: {"type":"message","content":"```customForm\n"}
-data: {"type":"message","content":"data:[{\"name\":\"John\",\"age\":16}]\n"}
+data: {"type":"message","content":"# Title\n"}
+data: {"type":"message","content":"```customCard\n"}
+data: {"type":"message","content":"data:{\"title\":\"Hello\"}\n"}
 data: {"type":"message","content":"```\n"}
 ````

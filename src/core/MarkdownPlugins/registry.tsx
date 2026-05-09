@@ -133,10 +133,12 @@ function PluginCodeBlock({ className, children }: CodeBlockProps, options?: Plug
     return <code className={className}>{rawCode}</code>
   }
 
+  // 代码块是否已闭合状态。
   const isClosed =
     options?.markdown && language
       ? isNamedCodeBlockClosed(options.markdown, language)
       : isCodeBlockClosed(rawCode)
+
   const resolved = resolvePluginDataResult(rawCode)
   const PluginRenderer = plugin.render
 
