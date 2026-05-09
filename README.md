@@ -2,37 +2,8 @@
 
 一个基于 `Vite + React + TypeScript` 的流式 Markdown 渲染示例，核心能力是：
 
-- 基于 `@ant-design/x-markdown` 做实时流式渲染
 - 通过代码块语言名分发自定义插件（如 `customForm`、`customCard`）
 - 支持不完整 JSON 的最小补全与渐进展示
-- 可直接部署到 GitHub Pages
-
-## 快速开始
-
-```bash
-npm install
-npm run dev
-```
-
-开发环境默认访问地址：
-
-- `http://localhost:5173/`
-
-## 脚本命令
-
-- `npm run dev`：启动本地开发服务
-- `npm run build`：TypeScript 构建并打包
-- `npm run preview`：本地预览打包产物
-- `npm run test`：运行 `vitest`
-- `npm run deploy`：构建并发布 `dist` 到 `gh-pages`
-
-## 部署到 GitHub Pages
-
-```bash
-npm run deploy
-```
-
-`vite.config.ts` 中已配置：仅在 build 时使用 `base: /md-render/`，本地开发仍为根路径。
 
 部署完成后可访问：
 
@@ -124,7 +95,7 @@ registerPlugins([helloPlugin]);
 
 ## 流式输入建议（SSE）
 
-如果上游是 SSE，建议每条 `data:` 行都为完整 JSON（由你的业务协议解析后，持续拼接到 Markdown 文本即可）。
+如果上游是 SSE，建议每条 `data:` 行都为完整 JSON。
 
 示例：
 
