@@ -1,14 +1,12 @@
 import type { ReactNode } from 'react'
-import { resolvePluginData, resolvePluginDataResult, resolvePluginRawData } from './pluginData'
+import { resolvePluginDataResult } from './pluginData'
 
 // ── 插件类型定义 ─────────────────────────────────
 
 export interface CodePluginRenderProps<TData> {
-  data: TData | null
-  raw: TData | null
   rawDataText: string | null
+  completedDataText: string | null
   completedData: TData | null
-  metaData: string
   isClosed: boolean
   isDataComplete: boolean
 }
@@ -140,17 +138,13 @@ function PluginCodeBlock({ className, children }: CodeBlockProps, options?: Plug
       ? isNamedCodeBlockClosed(options.markdown, language)
       : isCodeBlockClosed(rawCode)
   const resolved = resolvePluginDataResult(rawCode)
-  const data = resolvePluginData(rawCode, { allowPartial: !isClosed })
-  const raw = resolvePluginRawData(rawCode)
   const PluginRenderer = plugin.render
 
   return (
     <PluginRenderer
-      data={data}
-      raw={raw}
       rawDataText={resolved.rawDataText}
+      completedDataText={resolved.completedDataText}
       completedData={resolved.completedData}
-      metaData={rawCode}
       isClosed={isClosed}
       isDataComplete={resolved.isDataComplete}
     />

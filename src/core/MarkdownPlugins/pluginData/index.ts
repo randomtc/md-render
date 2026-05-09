@@ -1,9 +1,2 @@
-export {
-  resolvePluginData,
-  resolvePluginRawData,
-  resolvePluginDataResult,
-} from './resolvePluginData'
-export type {
-  ResolvePluginDataOptions,
-  ResolvedPluginDataResult,
-} from './resolvePluginData'
+export { resolvePluginDataResult } from './resolvePluginData'
+export type { ResolvedPluginDataResult } from './resolvePluginData'

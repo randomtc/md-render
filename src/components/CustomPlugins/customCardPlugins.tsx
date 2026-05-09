@@ -36,14 +36,14 @@ function CustomCardLoading({ isBlockLoading, isDataLoading }: CustomCardLoadingP
 }
 
 function CustomCardRender(props: CodePluginRenderProps<CustomCardPayload>) {
+  console.log("🚀 ~ CustomCardRender ~ props:", props)
   const {
-    data,
     completedData,
     rawDataText,
     isClosed,
     isDataComplete,
   } = props
-  const cards = normalizeCards(completedData ?? data)
+  const cards = normalizeCards(completedData)
   const hasRawData = rawDataText !== null
   const isBlockLoading = !isClosed
   const isDataLoading = !isDataComplete
@@ -57,9 +57,9 @@ function CustomCardRender(props: CodePluginRenderProps<CustomCardPayload>) {
       {cards.map((card, index) => (
         <Card key={index} size="small" style={{ marginTop: 12 }}>
           <Typography.Title level={5} style={{ marginBottom: 8 }}>
-            {card.title ?? 'Card Title'}
+            {card?.title ?? 'Card Title'}
           </Typography.Title>
-          <Typography.Text type="secondary">{card.description ?? 'No description'}</Typography.Text>
+          <Typography.Text type="secondary">{card?.description ?? 'No description'}</Typography.Text>
         </Card>
       ))}
     </>

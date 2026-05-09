@@ -49,15 +49,13 @@ function CustomFormLoading({ isBlockLoading, isDataLoading }: CustomFormLoadingP
 // ─────────────────────────────────────────────
 
 function CustomFormRender(props: CodePluginRenderProps<CustomFormData>) {
-  console.log("🚀 ~ CustomFormRender ~ props:", props)
   const {
-    data,
     completedData,
     rawDataText,
     isClosed,
     isDataComplete,
   } = props
-  const parsedRows = normalizeRows(completedData ?? data)
+  const parsedRows = normalizeRows(completedData)
   const lastStableRowsRef = useRef<CustomFormRow[]>([])
   if (parsedRows.length > 0) {
     lastStableRowsRef.current = parsedRows
